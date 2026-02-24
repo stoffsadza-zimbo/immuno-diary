@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#22c55e" />
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Immunotherapy Diary</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root{
+      --bg:#0b1220; --panel:#111a2e; --card:#0d1426; --border:rgba(255,255,255,.09);
+      --text:#e9efff; --muted:#a6b6dd; --accent:#22c55e; --warn:#fbbf24; --danger:#ef4444;
+    }
+    *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial}
+    body{margin:0;color:var(--text);background:linear-gradient(180deg,#070b14,var(--bg))}
+    header{
+      position:sticky;top:0;z-index:5;
+      padding:14px 14px 10px;
+      background:rgba(7,11,20,.86);
+      backdrop-filter: blur(10px);
+      border-bottom:1px solid var(--border);
+    }
+    h1{margin:0;font-size:18px;letter-spacing:.2px}
+    .sub{margin-top:6px;color:var(--muted);font-size:12px;line-height:1.3}
+    main{padding:12px 14px 92px;max-width:1100px;margin:0 auto}
+    .grid{display:grid;gap:12px;grid-template-columns:1fr}
+    @media (min-width: 980px){.grid{grid-template-columns:460px 1fr;align-items:start}}
+    .card{
+      background:rgba(17,26,46,.92);
+      border:1px solid var(--border);
+      border-radius:18px;
+      padding:14px;
+      box-shadow:0 10px 26px rgba(0,0,0,.35)
+    }
+    label{display:block;margin:10px 0 6px;font-size:12px;color:var(--muted)}
+    input, textarea, select{
+      width:100%;
+      padding:10px 10px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.12);
+      background:rgba(5,10,20,.55);
+      color:var(--text);
+      outline:none;
+    }
+    textarea{min-height:72px;resize:vertical}
+    .row{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+    .row3{display:grid;gap:10px;grid-template-columns:1fr 1fr 1fr}
+    .row4{display:grid;gap:10px;grid-template-columns:repeat(4,1fr)}
+    @media (max-width:560px){
+      .row,.row3,.row4{grid-template-columns:1fr}
+    }
+    .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+    button{
+      border:0;border-radius:14px;padding:10px 12px;
+      background:var(--accent);color:#04110a;font-weight:800;cursor:pointer
+    }
+    button.secondary{background:rgba(255,255,255,.08);color:var(--text);border:1px solid rgba(255,255,255,.12)}
+    button.danger{background:var(--danger);color:white}
+    button.warn{background:var(--warn);color:#1a1205}
+    .pill{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:6px 10px;border-radius:999px;
+      background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.10);
+      color:var(--muted);font-size:12px
+    }
+    .list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+    .entry{
+      padding:12px;border-radius:16px;background:rgba(5,10,20,.45);
+      border:1px solid rgba(255,255,255,.10)
+    }
+    .entryTop{display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
+    .title{font-weight:900;margin:0;font-size:14px}
+    .meta{margin-top:4px;color:var(--muted);font-size:12px;line-height:1.35}
+    .text{margin:10px 0 0;color:#dbe6ff;white-space:pre-wrap;font-size:13px}
+    .gridStats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+    @media (max-width:760px){.gridStats{grid-template-columns:repeat(2,1fr)}}
+    .stat{font-size:12px;color:var(--muted)}
+    .stat b{color:var(--text)}
+    .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .thumbs img{width:70px;height:70px;object-fit:cover;border-radius:12px;border:1px solid rgba(255,255,255,.14)}
+    .footerBar{
+      position:fixed;left:0;right:0;bottom:0;z-index:6;
+      padding:10px 12px;background:rgba(7,11,20,.92);
+      border-top:1px solid var(--border);
+      display:flex;justify-content:space-between;align-items:center;gap:10px
+    }
+    .tiny{font-size:12px;color:var(--muted)}
+    .ok{color:#a7f3d0;font-size:12px;margin-top:10px}
+    .warnText{color:#ffd39a;font-size:12px;margin-top:10px}
+    .sectionTitle{margin:14px 0 6px;font-weight:900;color:#cfe0ff;font-size:13px}
+    details{border:1px solid rgba(255,255,255,.10);border-radius:14px;padding:10px;background:rgba(5,10,20,.35)}
+    summary{cursor:pointer;color:#dbe6ff;font-weight:800}
+    .divider{height:1px;background:rgba(255,255,255,.08);margin:12px 0}
+  </style>
+</head>
+<body>
+<header>
+  <h1>Immunotherapy Food & Symptom Diary</h1>
+  <div class="sub">
+    Offline diary stored on this device. Use <b>Export JSON</b> for full backup to iCloud/Files.
+    <br/>Tip: Safari → Share → <b>Add to Home Screen</b>.
+  </div>
+</header>
+
+<main class="grid">
+  <!-- LEFT: FORM -->
+  <section class="card" aria-label="Add entry">
+    <div class="row">
+      <div>
+        <label for="dt">Date & time</label>
+        <input id="dt" type="datetime-local" />
+      </div>
+      <div>
+        <label for="type">Entry type</label>
+        <select id="type">
+          <option value="meal">Meal / drink</option>
+          <option value="symptoms">Symptoms check-in</option>
+          <option value="meds">Medication / supplement</option>
+          <option value="infusion">Immunotherapy infusion / appointment</option>
+          <option value="note">General note</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="mealMoment">Meal moment</label>
+        <select id="mealMoment">
+          <option>Breakfast</option>
+          <option>Morning snack</option>
+          <option>Lunch</option>
+          <option>Afternoon snack</option>
+          <option>Dinner</option>
+          <option>Supper</option>
+          <option>Hydration</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div>
+        <label for="appetiteDesc">Appetite</label>
+        <select id="appetiteDesc">
+          <option value="">(optional)</option>
+          <option>Normal</option>
+          <option>Low</option>
+          <option>Very low</option>
+          <option>No appetite</option>
+          <option>Hungry</option>
+        </select>
+      </div>
+    </div>
+
+    <label for="foods">Food / drink (what, how much if helpful)</label>
+    <textarea id="foods" placeholder="e.g., small bowl of oats + banana; ginger tea; 2 glasses water..."></textarea>
+
+    <label for="notes">Notes (reflux, taste changes, cravings, timing, etc.)</label>
+    <textarea id="notes" placeholder="e.g., metallic taste, felt ok after, nausea 30 mins later, dry mouth..."></textarea>
+
+    <div class="row3">
+      <div>
+        <label for="hydrationMl">Hydration (ml)</label>
+        <input id="hydrationMl" type="number" min="0" step="50" placeholder="e.g., 1500" />
+      </div>
+      <div>
+        <label for="weightKg">Weight (kg)</label>
+        <input id="weightKg" type="number" min="0" step="0.1" placeholder="e.g., 62.4" />
+      </div>
+      <div>
+        <label for="tempC">Temperature (°C)</label>
+        <input id="tempC" type="number" min="30" max="45" step="0.1" placeholder="e.g., 36.8" />
+      </div>
+    </div>
+
+    <div class="sectionTitle">Symptoms (0 none → 10 worst)</div>
+    <div class="row3">
+      <div><label for="nausea">Nausea</label><input id="nausea" type="number" min="0" max="10" value="0"/></div>
+      <div><label for="pain">Pain</label><input id="pain" type="number" min="0" max="10" value="0"/></div>
+      <div><label for="fatigue">Fatigue</label><input id="fatigue" type="number" min="0" max="10" value="0"/></div>
+    </div>
+    <div class="row3">
+      <div><label for="bowel">Gut / bowel upset</label><input id="bowel" type="number" min="0" max="10" value="0"/></div>
+      <div><label for="itchRash">Itch / rash</label><input id="itchRash" type="number" min="0" max="10" value="0"/></div>
+      <div><label for="breath">Breath / cough</label><input id="breath" type="number" min="0" max="10" value="0"/></div>
+    </div>
+    <div class="row3">
+      <div><label for="mood">Mood</label><input id="mood" type="number" min="0" max="10" value="0"/></div>
+      <div><label for="sleepQ">Sleep quality</label><input id="sleepQ" type="number" min="0" max="10" value="0"/></div>
+      <div><label for="energy">Energy</label><input id="energy" type="number" min="0" max="10" value="0"/></div>
+    </div>
+
+    <details style="margin-top:12px;">
+      <summary>Immunotherapy-specific fields (expand)</summary>
+      <div class="divider"></div>
+
+      <div class="row3">
+        <div>
+          <label for="treatmentName">Treatment name</label>
+          <input id="treatmentName" placeholder="e.g., pembrolizumab / nivolumab..." />
+        </div>
+        <div>
+          <label for="cycle">Cycle / dose number</label>
+          <input id="cycle" placeholder="e.g., Cycle 4" />
+        </div>
+        <div>
+          <label for="infusionDay">Infusion day?</label>
+          <select id="infusionDay">
+            <option value="">(optional)</option>
+            <option>Infusion day</option>
+            <option>Day after infusion</option>
+            <option>2–3 days after</option>
+            <option>4–7 days after</option>
+            <option>Week 2</option>
+            <option>Week 3+</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="medsTaken">Meds taken (name + dose)</label>
+          <textarea id="medsTaken" placeholder="e.g., ondansetron 8mg 8am; prednisolone 25mg..."></textarea>
+        </div>
+        <div>
+          <label for="bowelNotes">Bowel notes (optional)</label>
+          <textarea id="bowelNotes" placeholder="e.g., diarrhoea x3, constipation, blood/mucus, cramps..."></textarea>
+        </div>
+      </div>
+
+      <div class="row3">
+        <div>
+          <label for="activity">Activity</label>
+          <select id="activity">
+            <option value="">(optional)</option>
+            <option>Rest day</option>
+            <option>Light walk</option>
+            <option>Normal day</option>
+            <option>Exercise</option>
+          </select>
+        </div>
+        <div>
+          <label for="skin">Skin changes?</label>
+          <input id="skin" placeholder="e.g., rash on arms, dry skin..." />
+        </div>
+        <div>
+          <label for="otherImmune">Other immune-type symptoms</label>
+          <input id="otherImmune" placeholder="e.g., joint aches, headaches, blurry vision..." />
+        </div>
+      </div>
+
+      <div class="warnText">
+        If her care team gave “call us urgently if…” rules, you can paste them in <b>Settings</b> (below) so the app reminds you what to watch for.
+      </div>
+    </details>
+
+    <div class="sectionTitle">Tags & context</div>
+    <div class="row3">
+      <div><label for="tags">Tags (comma separated)</label><input id="tags" placeholder="infusion, steroids, nausea, spicy..." /></div>
+      <div><label for="location">Where</label><input id="location" placeholder="home, hospital..." /></div>
+      <div><label for="trigger">Suspected trigger</label><input id="trigger" placeholder="dairy, oily food, late meal..." /></div>
+    </div>
+
+    <label for="photos">Photos (meals, packaging, rash — optional)</label>
+    <input id="photos" type="file" accept="image/*" multiple />
+
+    <div class="btns">
+      <button id="saveBtn">Save entry</button>
+      <button class="secondary" id="clearBtn" type="button">Clear form</button>
+      <button class="secondary" id="exportCsvBtn" type="button">Export CSV</button>
+      <button class="secondary" id="exportJsonBtn" type="button">Export JSON (backup)</button>
+      <button class="warn" id="importJsonBtn" type="button">Import JSON (restore)</button>
+      <button class="danger" id="wipeBtn" type="button">Wipe all data</button>
+    </div>
+
+    <div id="msg" class="ok" style="display:none;"></div>
+
+    <details style="margin-top:12px;">
+      <summary>Settings (optional)</summary>
+      <div class="divider"></div>
+      <label for="patientName">Patient name (for exports)</label>
+      <input id="patientName" placeholder="e.g., Jess" />
+      <label for="watchFor">Care-team “watch for” notes (shown at bottom)</label>
+      <textarea id="watchFor" placeholder="Paste anything the oncology team wants you to monitor (e.g., fever thresholds, diarrhoea rules, shortness of breath...)."></textarea>
+      <div class="btns">
+        <button class="secondary" id="saveSettingsBtn" type="button">Save settings</button>
+      </div>
+    </details>
+  </section>
+
+  <!-- RIGHT: LIST -->
+  <section class="card" aria-label="Entries">
+    <div class="row">
+      <div>
+        <label for="q">Search</label>
+        <input id="q" placeholder="food, tags, treatment name, notes..." />
+      </div>
+      <div>
+        <label for="range">Range</label>
+        <select id="range">
+          <option value="all">All</option>
+          <option value="7">Last 7 days</option>
+          <option value="14">Last 14 days</option>
+          <option value="30">Last 30 days</option>
+          <option value="90">Last 90 days</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="filterType">Filter by type</label>
+        <select id="filterType">
+          <option value="all">All types</option>
+          <option value="meal">Meal / drink</option>
+          <option value="symptoms">Symptoms check-in</option>
+          <option value="meds">Medication / supplement</option>
+          <option value="infusion">Immunotherapy infusion</option>
+          <option value="note">General note</option>
+        </select>
+      </div>
+      <div>
+        <label for="sort">Sort</label>
+        <select id="sort">
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
+      <span class="pill"><span id="count" style="font-weight:900;color:var(--text)">0</span> total entries</span>
+      <span class="pill">Saved on this device</span>
+    </div>
+
+    <div class="list" id="list"></div>
+  </section>
+</main>
+
+<div class="footerBar">
+  <div class="tiny" id="watchForBar"></div>
+  <div class="tiny" id="swStatus">Offline: checking…</div>
+</div>
+
+<script>
+/** -----------------------
+ *  IndexedDB Storage
+ *  ----------------------*/
+const DB_NAME = "immunotherapy_diary_db";
+const DB_VER = 1;
+const STORE = "entries";
+const SETTINGS_KEY = "settings_v1";
+
+function openDB(){
+  return new Promise((resolve,reject)=>{
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = (e)=>{
+      const db = req.result;
+      if(!db.objectStoreNames.contains(STORE)){
+        const st = db.createObjectStore(STORE, { keyPath: "id" });
+        st.createIndex("time", "time");
+        st.createIndex("type", "type");
+      }
+    };
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error);
+  });
+}
+async function dbPut(entry){
+  const db = await openDB();
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction(STORE,"readwrite");
+    tx.objectStore(STORE).put(entry);
+    tx.oncomplete=()=>resolve();
+    tx.onerror=()=>reject(tx.error);
+  });
+}
+async function dbGetAll(){
+  const db = await openDB();
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction(STORE,"readonly");
+    const req = tx.objectStore(STORE).getAll();
+    req.onsuccess=()=>resolve(req.result || []);
+    req.onerror=()=>reject(req.error);
+  });
+}
+async function dbDelete(id){
+  const db = await openDB();
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction(STORE,"readwrite");
+    tx.objectStore(STORE).delete(id);
+    tx.oncomplete=()=>resolve();
+    tx.onerror=()=>reject(tx.error);
+  });
+}
+async function dbClear(){
+  const db = await openDB();
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction(STORE,"readwrite");
+    tx.objectStore(STORE).clear();
+    tx.oncomplete=()=>resolve();
+    tx.onerror=()=>reject(tx.error);
+  });
+}
+
+// Settings stored in localStorage (simple + fine)
+function loadSettings(){
+  try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}"); } catch { return {}; }
+}
+function saveSettings(s){
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+}
+
+/** -----------------------
+ *  Helpers
+ *  ----------------------*/
+const $ = (id)=>document.getElementById(id);
+const els = {
+  dt: $("dt"), type: $("type"), mealMoment: $("mealMoment"), appetiteDesc: $("appetiteDesc"),
+  foods: $("foods"), notes: $("notes"),
+  hydrationMl: $("hydrationMl"), weightKg: $("weightKg"), tempC: $("tempC"),
+  nausea: $("nausea"), pain: $("pain"), fatigue: $("fatigue"),
+  bowel: $("bowel"), itchRash: $("itchRash"), breath: $("breath"),
+  mood: $("mood"), sleepQ: $("sleepQ"), energy: $("energy"),
+  treatmentName: $("treatmentName"), cycle: $("cycle"), infusionDay: $("infusionDay"),
+  medsTaken: $("medsTaken"), bowelNotes: $("bowelNotes"), activity: $("activity"),
+  skin: $("skin"), otherImmune: $("otherImmune"),
+  tags: $("tags"), location: $("location"), trigger: $("trigger"),
+  photos: $("photos"),
+  saveBtn: $("saveBtn"), clearBtn: $("clearBtn"),
+  exportCsvBtn: $("exportCsvBtn"), exportJsonBtn: $("exportJsonBtn"),
+  importJsonBtn: $("importJsonBtn"), wipeBtn: $("wipeBtn"),
+  msg: $("msg"),
+  q: $("q"), range: $("range"), filterType: $("filterType"), sort: $("sort"),
+  list: $("list"), count: $("count"),
+  patientName: $("patientName"), watchFor: $("watchFor"), saveSettingsBtn: $("saveSettingsBtn"),
+  watchForBar: $("watchForBar"),
+  swStatus: $("swStatus"),
+};
+
+function uid(){
+  return (crypto?.randomUUID?.() || (Math.random().toString(16).slice(2) + Date.now().toString(16)));
+}
+function clamp0_10(v){
+  const n = Number(v);
+  if(!Number.isFinite(n)) return 0;
+  return Math.max(0, Math.min(10, Math.round(n)));
+}
+function numOrEmpty(v){
+  const n = Number(v);
+  return Number.isFinite(n) && v !== "" ? n : "";
+}
+function dtNowLocalInput(){
+  const d = new Date();
+  const pad = n=>String(n).padStart(2,"0");
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function toISO(dtLocal){
+  // dt-local -> ISO
+  const d = new Date(dtLocal);
+  return d.toISOString();
+}
+function fromISOToLocalInput(iso){
+  const d = new Date(iso);
+  const pad = n=>String(n).padStart(2,"0");
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function pretty(iso){
+  const d = new Date(iso);
+  return d.toLocaleString(undefined, {weekday:"short", year:"numeric", month:"short", day:"numeric", hour:"2-digit", minute:"2-digit"});
+}
+function escapeHtml(s){
+  return String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function withinDays(iso, days){
+  const ms = days*24*60*60*1000;
+  return (Date.now() - new Date(iso).getTime()) <= ms;
+}
+function showMsg(text){
+  els.msg.textContent = text;
+  els.msg.style.display = "block";
+  setTimeout(()=>els.msg.style.display="none", 2200);
+}
+function tagsArray(s){
+  return (s || "").split(",").map(t=>t.trim()).filter(Boolean);
+}
+
+/** -----------------------
+ *  Photos: convert to small-ish JPEG data URLs
+ *  (keeps app self-contained; not perfect for huge storage)
+ *  ----------------------*/
+async function fileToDataUrlCompressed(file, maxSize=1024, quality=0.82){
+  // Downscale to maxSize px for longer side
+  const bitmap = await createImageBitmap(file);
+  let w = bitmap.width, h = bitmap.height;
+  const scale = Math.min(1, maxSize / Math.max(w,h));
+  w = Math.round(w*scale); h = Math.round(h*scale);
+
+  const canvas = document.createElement("canvas");
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(bitmap, 0, 0, w, h);
+
+  const dataUrl = canvas.toDataURL("image/jpeg", quality);
+  bitmap.close?.();
+  return dataUrl;
+}
+
+/** -----------------------
+ *  Form state
+ *  ----------------------*/
+function clearForm(){
+  els.dt.value = dtNowLocalInput();
+  els.type.value = "meal";
+  els.mealMoment.value = "Breakfast";
+  els.appetiteDesc.value = "";
+  els.foods.value = "";
+  els.notes.value = "";
+  els.hydrationMl.value = "";
+  els.weightKg.value = "";
+  els.tempC.value = "";
+  els.nausea.value = 0; els.pain.value = 0; els.fatigue.value = 0;
+  els.bowel.value = 0; els.itchRash.value = 0; els.breath.value = 0;
+  els.mood.value = 0; els.sleepQ.value = 0; els.energy.value = 0;
+  els.treatmentName.value = "";
+  els.cycle.value = "";
+  els.infusionDay.value = "";
+  els.medsTaken.value = "";
+  els.bowelNotes.value = "";
+  els.activity.value = "";
+  els.skin.value = "";
+  els.otherImmune.value = "";
+  els.tags.value = "";
+  els.location.value = "";
+  els.trigger.value = "";
+  els.photos.value = "";
+}
+
+function entryFromForm(){
+  const foods = els.foods.value.trim();
+  // Allow non-meal entries without foods
+  const needsFoods = (els.type.value === "meal");
+  if(needsFoods && !foods) return { error: "Please enter what was eaten/drunk (or change Entry type)." };
+
+  const entry = {
+    id: uid(),
+    time: toISO(els.dt.value),
+    type: els.type.value,
+    mealMoment: els.mealMoment.value,
+    appetiteDesc: els.appetiteDesc.value,
+    foods,
+    notes: els.notes.value.trim(),
+    hydrationMl: numOrEmpty(els.hydrationMl.value),
+    weightKg: numOrEmpty(els.weightKg.value),
+    tempC: numOrEmpty(els.tempC.value),
+
+    sym: {
+      nausea: clamp0_10(els.nausea.value),
+      pain: clamp0_10(els.pain.value),
+      fatigue: clamp0_10(els.fatigue.value),
+      bowel: clamp0_10(els.bowel.value),
+      itchRash: clamp0_10(els.itchRash.value),
+      breath: clamp0_10(els.breath.value),
+      mood: clamp0_10(els.mood.value),
+      sleepQ: clamp0_10(els.sleepQ.value),
+      energy: clamp0_10(els.energy.value),
+    },
+
+    immuno: {
+      treatmentName: els.treatmentName.value.trim(),
+      cycle: els.cycle.value.trim(),
+      infusionDay: els.infusionDay.value,
+      medsTaken: els.medsTaken.value.trim(),
+      bowelNotes: els.bowelNotes.value.trim(),
+      activity: els.activity.value,
+      skin: els.skin.value.trim(),
+      otherImmune: els.otherImmune.value.trim(),
+    },
+
+    tags: tagsArray(els.tags.value),
+    location: els.location.value.trim(),
+    trigger: els.trigger.value.trim(),
+    photos: [] // data URLs
+  };
+
+  return { entry };
+}
+
+/** -----------------------
+ *  Render
+ *  ----------------------*/
+async function render(){
+  const settings = loadSettings();
+  els.watchForBar.textContent = settings.watchFor ? `Watch for: ${settings.watchFor}` : "Tip: Export JSON occasionally for backup to Files/iCloud.";
+  els.patientName.value = settings.patientName || "";
+  els.watchFor.value = settings.watchFor || "";
+
+  let entries = await dbGetAll();
+
+  // sort
+  entries.sort((a,b)=> (new Date(a.time) - new Date(b.time)));
+  if(els.sort.value === "newest") entries.reverse();
+
+  // filter range
+  const range = els.range.value;
+  if(range !== "all") entries = entries.filter(e=> withinDays(e.time, Number(range)));
+
+  // filter type
+  const ft = els.filterType.value;
+  if(ft !== "all") entries = entries.filter(e=> e.type === ft);
+
+  // search
+  const q = (els.q.value || "").trim().toLowerCase();
+  if(q){
+    entries = entries.filter(e=>{
+      const hay = [
+        e.type, e.mealMoment, e.appetiteDesc,
+        e.foods, e.notes,
+        (e.tags||[]).join(" "),
+        e.location, e.trigger,
+        e.immuno?.treatmentName, e.immuno?.cycle, e.immuno?.infusionDay,
+        e.immuno?.medsTaken, e.immuno?.bowelNotes, e.immuno?.skin, e.immuno?.otherImmune
+      ].join(" ").toLowerCase();
+      return hay.includes(q);
+    });
+  }
+
+  // total count (all entries)
+  const allCount = (await dbGetAll()).length;
+  els.count.textContent = allCount;
+
+  // paint list
+  els.list.innerHTML = "";
+  if(entries.length === 0){
+    const div = document.createElement("div");
+    div.className = "entry";
+    div.innerHTML = `<p class="title" style="margin:0;">No entries found</p>
+      <div class="meta">Try changing filters, or add an entry on the left.</div>`;
+    els.list.appendChild(div);
+    return;
+  }
+
+  for(const e of entries){
+    const div = document.createElement("div");
+    div.className = "entry";
+    const tags = (e.tags||[]).map(t=>`#${t}`).join(" ");
+    const typeLabel = ({
+      meal:"Meal/Drink", symptoms:"Symptoms", meds:"Meds", infusion:"Infusion", note:"Note"
+    }[e.type] || e.type);
+
+    const vitals = [];
+    if(e.hydrationMl !== "" && e.hydrationMl != null) vitals.push(`Hydration: <b>${e.hydrationMl}ml</b>`);
+    if(e.weightKg !== "" && e.weightKg != null) vitals.push(`Weight: <b>${e.weightKg}kg</b>`);
+    if(e.tempC !== "" && e.tempC != null) vitals.push(`Temp: <b>${e.tempC}°C</b>`);
+
+    const imm = e.immuno || {};
+    const immBits = [];
+    if(imm.treatmentName) immBits.push(`Tx: <b>${escapeHtml(imm.treatmentName)}</b>`);
+    if(imm.cycle) immBits.push(`Cycle: <b>${escapeHtml(imm.cycle)}</b>`);
+    if(imm.infusionDay) immBits.push(`<b>${escapeHtml(imm.infusionDay)}</b>`);
+
+    div.innerHTML = `
+      <div class="entryTop">
+        <div>
+          <p class="title">${escapeHtml(typeLabel)} — ${pretty(e.time)}</p>
+          <div class="meta">
+            ${escapeHtml(e.mealMoment || "")}
+            ${e.appetiteDesc ? ` • appetite: ${escapeHtml(e.appetiteDesc)}` : ""}
+            ${tags ? ` • ${escapeHtml(tags)}` : ""}
+            ${e.location ? ` • ${escapeHtml(e.location)}` : ""}
+            ${e.trigger ? ` • trigger: ${escapeHtml(e.trigger)}` : ""}
+          </div>
+          ${immBits.length ? `<div class="meta">${immBits.join(" • ")}</div>` : ""}
+          ${vitals.length ? `<div class="meta">${vitals.join(" • ")}</div>` : ""}
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="secondary" data-action="edit" data-id="${e.id}">Edit</button>
+          <button class="danger" data-action="del" data-id="${e.id}">Delete</button>
+        </div>
+      </div>
+
+      ${e.foods ? `<p class="text"><b>Food/Drink:</b> ${escapeHtml(e.foods)}</p>` : ""}
+
+      ${e.notes ? `<p class="text"><b>Notes:</b> ${escapeHtml(e.notes)}</p>` : ""}
+
+      ${(imm.medsTaken || imm.bowelNotes || imm.skin || imm.otherImmune) ? `
+        <div class="gridStats" style="margin-top:10px;">
+          ${imm.medsTaken ? `<div class="stat">Meds: <b>${escapeHtml(imm.medsTaken)}</b></div>` : ""}
+          ${imm.bowelNotes ? `<div class="stat">Bowel notes: <b>${escapeHtml(imm.bowelNotes)}</b></div>` : ""}
+          ${imm.skin ? `<div class="stat">Skin: <b>${escapeHtml(imm.skin)}</b></div>` : ""}
+          ${imm.otherImmune ? `<div class="stat">Other: <b>${escapeHtml(imm.otherImmune)}</b></div>` : ""}
+          ${imm.activity ? `<div class="stat">Activity: <b>${escapeHtml(imm.activity)}</b></div>` : ""}
+        </div>
+      ` : ""}
+
+      <div class="gridStats">
+        <div class="stat">Nausea: <b>${e.sym?.nausea ?? 0}</b></div>
+        <div class="stat">Pain: <b>${e.sym?.pain ?? 0}</b></div>
+        <div class="stat">Fatigue: <b>${e.sym?.fatigue ?? 0}</b></div>
+        <div class="stat">Gut: <b>${e.sym?.bowel ?? 0}</b></div>
+        <div class="stat">Itch/rash: <b>${e.sym?.itchRash ?? 0}</b></div>
+        <div class="stat">Breath/cough: <b>${e.sym?.breath ?? 0}</b></div>
+        <div class="stat">Mood: <b>${e.sym?.mood ?? 0}</b></div>
+        <div class="stat">Sleep: <b>${e.sym?.sleepQ ?? 0}</b></div>
+        <div class="stat">Energy: <b>${e.sym?.energy ?? 0}</b></div>
+      </div>
+
+      ${e.photos?.length ? `
+        <div class="thumbs">
+          ${e.photos.map(p=>`<img src="${p}" alt="photo"/>`).join("")}
+        </div>
+      ` : ""}
+    `;
+    els.list.appendChild(div);
+  }
+}
+
+/** -----------------------
+ *  Save entry
+ *  ----------------------*/
+els.saveBtn.addEventListener("click", async ()=>{
+  const { entry, error } = entryFromForm();
+  if(error){ alert(error); return; }
+
+  // Photos
+  const files = Array.from(els.photos.files || []);
+  for(const f of files){
+    try{
+      const dataUrl = await fileToDataUrlCompressed(f, 1024, 0.82);
+      entry.photos.push(dataUrl);
+    }catch(err){
+      console.warn("photo failed", err);
+    }
+  }
+
+  await dbPut(entry);
+  showMsg("Saved ✅");
+  clearForm();
+  await render();
+});
+
+els.clearBtn.addEventListener("click", clearForm);
+
+els.wipeBtn.addEventListener("click", async ()=>{
+  const ok = confirm("This will delete ALL entries on this device. Are you sure?");
+  if(!ok) return;
+  await dbClear();
+  showMsg("All data wiped.");
+  await render();
+});
+
+/** -----------------------
+ *  Edit / Delete
+ *  ----------------------*/
+els.list.addEventListener("click", async (ev)=>{
+  const btn = ev.target.closest("button");
+  if(!btn) return;
+  const id = btn.getAttribute("data-id");
+  const action = btn.getAttribute("data-action");
+  if(!id || !action) return;
+
+  if(action === "del"){
+    const ok = confirm("Delete this entry?");
+    if(!ok) return;
+    await dbDelete(id);
+    await render();
+    return;
+  }
+
+  if(action === "edit"){
+    // Load into form, delete old, then saving makes a new one (simpler + safer)
+    const all = await dbGetAll();
+    const e = all.find(x=>x.id===id);
+    if(!e) return;
+
+    els.dt.value = fromISOToLocalInput(e.time);
+    els.type.value = e.type || "meal";
+    els.mealMoment.value = e.mealMoment || "Breakfast";
+    els.appetiteDesc.value = e.appetiteDesc || "";
+    els.foods.value = e.foods || "";
+    els.notes.value = e.notes || "";
+    els.hydrationMl.value = (e.hydrationMl ?? "") === "" ? "" : e.hydrationMl;
+    els.weightKg.value = (e.weightKg ?? "") === "" ? "" : e.weightKg;
+    els.tempC.value = (e.tempC ?? "") === "" ? "" : e.tempC;
+
+    els.nausea.value = e.sym?.nausea ?? 0;
+    els.pain.value = e.sym?.pain ?? 0;
+    els.fatigue.value = e.sym?.fatigue ?? 0;
+    els.bowel.value = e.sym?.bowel ?? 0;
+    els.itchRash.value = e.sym?.itchRash ?? 0;
+    els.breath.value = e.sym?.breath ?? 0;
+    els.mood.value = e.sym?.mood ?? 0;
+    els.sleepQ.value = e.sym?.sleepQ ?? 0;
+    els.energy.value = e.sym?.energy ?? 0;
+
+    els.treatmentName.value = e.immuno?.treatmentName || "";
+    els.cycle.value = e.immuno?.cycle || "";
+    els.infusionDay.value = e.immuno?.infusionDay || "";
+    els.medsTaken.value = e.immuno?.medsTaken || "";
+    els.bowelNotes.value = e.immuno?.bowelNotes || "";
+    els.activity.value = e.immuno?.activity || "";
+    els.skin.value = e.immuno?.skin || "";
+    els.otherImmune.value = e.immuno?.otherImmune || "";
+
+    els.tags.value = (e.tags || []).join(", ");
+    els.location.value = e.location || "";
+    els.trigger.value = e.trigger || "";
+    els.photos.value = "";
+
+    await dbDelete(id);
+    showMsg("Loaded for editing ✏️ (save to re-add)");
+    window.scrollTo({top:0,behavior:"smooth"});
+    await render();
+  }
+});
+
+/** -----------------------
+ *  Export / Import
+ *  ----------------------*/
+function downloadFile(name, mime, text){
+  const blob = new Blob([text], {type:mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function csvCell(val){
+  const s = String(val ?? "");
+  if (/[",\n]/.test(s)) return `"${s.replace(/"/g,'""')}"`;
+  return s;
+}
+
+els.exportCsvBtn.addEventListener("click", async ()=>{
+  const entries = await dbGetAll();
+  if(entries.length === 0){ alert("No entries to export yet."); return; }
+
+  // Oldest-first CSV for clinic readability
+  entries.sort((a,b)=> new Date(a.time) - new Date(b.time));
+
+  const headers = [
+    "time_local","type","mealMoment","appetiteDesc","foods","notes","tags","location","trigger",
+    "hydrationMl","weightKg","tempC",
+    "nausea","pain","fatigue","bowel","itchRash","breath","mood","sleepQ","energy",
+    "treatmentName","cycle","infusionDay","medsTaken","bowelNotes","activity","skin","otherImmune",
+    "photoCount"
+  ];
+
+  const rows = entries.map(e=>{
+    const local = new Date(e.time).toLocaleString();
+    const imm = e.immuno || {};
+    return [
+      local, e.type, e.mealMoment, e.appetiteDesc, e.foods, e.notes,
+      (e.tags||[]).join(" "), e.location, e.trigger,
+      e.hydrationMl ?? "", e.weightKg ?? "", e.tempC ?? "",
+      e.sym?.nausea ?? 0, e.sym?.pain ?? 0, e.sym?.fatigue ?? 0, e.sym?.bowel ?? 0,
+      e.sym?.itchRash ?? 0, e.sym?.breath ?? 0, e.sym?.mood ?? 0, e.sym?.sleepQ ?? 0, e.sym?.energy ?? 0,
+      imm.treatmentName ?? "", imm.cycle ?? "", imm.infusionDay ?? "", imm.medsTaken ?? "", imm.bowelNotes ?? "",
+      imm.activity ?? "", imm.skin ?? "", imm.otherImmune ?? "",
+      (e.photos||[]).length
+    ].map(csvCell).join(",");
+  });
+
+  const settings = loadSettings();
+  const who = (settings.patientName || "patient").replace(/\s+/g,"-").toLowerCase();
+  const fname = `immuno-diary-${who}-${new Date().toISOString().slice(0,10)}.csv`;
+  downloadFile(fname, "text/csv;charset=utf-8", [headers.join(","), ...rows].join("\n"));
+});
+
+els.exportJsonBtn.addEventListener("click", async ()=>{
+  const entries = await dbGetAll();
+  const settings = loadSettings();
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    app: "Immunotherapy Diary PWA",
+    settings,
+    entries
+  };
+  const who = (settings.patientName || "patient").replace(/\s+/g,"-").toLowerCase();
+  const fname = `immuno-diary-backup-${who}-${new Date().toISOString().slice(0,10)}.json`;
+  downloadFile(fname, "application/json;charset=utf-8", JSON.stringify(payload, null, 2));
+});
+
+els.importJsonBtn.addEventListener("click", async ()=>{
+  const ok = confirm("Import will ADD entries from a backup. If you want a clean restore, wipe first. Continue?");
+  if(!ok) return;
+
+  const inp = document.createElement("input");
+  inp.type = "file";
+  inp.accept = "application/json";
+  inp.onchange = async ()=>{
+    const file = inp.files?.[0];
+    if(!file) return;
+    const text = await file.text();
+    let payload;
+    try { payload = JSON.parse(text); } catch { alert("That file isn't valid JSON."); return; }
+    const entries = payload.entries;
+    if(!Array.isArray(entries)){ alert("Backup file doesn't contain entries."); return; }
+
+    // Save settings if present
+    if(payload.settings && typeof payload.settings === "object"){
+      saveSettings(payload.settings);
+    }
+
+    // Put entries (avoid id collisions)
+    for(const e of entries){
+      if(!e.id) e.id = uid();
+      await dbPut(e);
+    }
+    showMsg("Import complete ✅");
+    await render();
+  };
+  inp.click();
+});
+
+/** -----------------------
+ *  Settings
+ *  ----------------------*/
+els.saveSettingsBtn.addEventListener("click", async ()=>{
+  const s = loadSettings();
+  s.patientName = els.patientName.value.trim();
+  s.watchFor = els.watchFor.value.trim();
+  saveSettings(s);
+  showMsg("Settings saved ✅");
+  await render();
+});
+
+/** -----------------------
+ *  Events + init
+ *  ----------------------*/
+["input","change"].forEach(evt=>{
+  els.q.addEventListener(evt, render);
+  els.range.addEventListener(evt, render);
+  els.filterType.addEventListener(evt, render);
+  els.sort.addEventListener(evt, render);
+});
+
+clearForm();
+
+/** -----------------------
+ *  Service Worker (offline caching)
+ *  ----------------------*/
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", async () => {
+    try {
+      await navigator.serviceWorker.register("./sw.js");
+      els.swStatus.textContent = "Offline: enabled ✅";
+    } catch {
+      els.swStatus.textContent = "Offline: not available";
+    }
+  });
+} else {
+  els.swStatus.textContent = "Offline: not available";
+}
+
+render();
+</script>
+</body>
+</html>
